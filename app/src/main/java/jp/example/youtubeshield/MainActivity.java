@@ -15,6 +15,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -68,23 +69,31 @@ public class MainActivity extends Activity {
         root.addView(header);
 
         LinearLayout controls = new LinearLayout(this);
-        controls.setPadding(8, 6, 8, 6);
+        controls.setPadding(6, 4, 6, 4);
         controls.setGravity(Gravity.CENTER_VERTICAL);
 
         Button back = new Button(this);
         back.setText("戻る");
+        back.setTextSize(12);
         back.setOnClickListener(v -> {
             if (webView != null && webView.canGoBack()) webView.goBack();
         });
 
         Button home = new Button(this);
         home.setText("YouTubeを開く");
+        home.setTextSize(12);
         home.setOnClickListener(v -> {
             if (webView != null) webView.loadUrl("https://www.youtube.com/");
         });
 
+        Button reset = new Button(this);
+        reset.setText("記録リセット");
+        reset.setTextSize(12);
+        reset.setOnClickListener(v -> resetLogs());
+
         controls.addView(back, new LinearLayout.LayoutParams(0, -2, 1));
-        controls.addView(home, new LinearLayout.LayoutParams(0, -2, 2));
+        controls.addView(home, new LinearLayout.LayoutParams(0, -2, 1.7f));
+        controls.addView(reset, new LinearLayout.LayoutParams(0, -2, 1.3f));
         root.addView(controls);
 
         TextView blockedTitle = makeLogTitle("遮断した通信先（ドメイン）");
@@ -165,6 +174,7 @@ public class MainActivity extends Activity {
         text.setTextColor(Color.DKGRAY);
         text.setTextSize(11);
         text.setPadding(12, 2, 12, 5);
+        text.setLineSpacing(dp(2), 1.0f);
         return text;
     }
 
@@ -195,14 +205,27 @@ public class MainActivity extends Activity {
         mainHandler.post(this::updateLogDisplay);
     }
 
+    private void resetLogs() {
+        synchronized (this) {
+            blockedCount = 0;
+            allowedCount = 0;
+            blockedHosts.clear();
+            allowedHosts.clear();
+        }
+        updateLogDisplay();
+        Toast.makeText(this, "通信記録をリセットしました", Toast.LENGTH_SHORT).show();
+    }
+
     private String formatHosts(Set<String> hosts, String emptyMessage) {
         StringBuilder log = new StringBuilder();
         for (String host : hosts) {
-            if (log.length() > 0) log.append("\\n");
+            if (log.length() > 0) log.append("\n");
             log.append("・").append(host);
         }
         if (log.length() == 0) log.append(emptyMessage);
-        if (hosts.size() >= MAX_RECORDED_HOSTS) log.append("\\n（表示上限 ").append(MAX_RECORDED_HOSTS).append(" 件）");
+        if (hosts.size() >= MAX_RECORDED_HOSTS) {
+            log.append("\n（表示上限 ").append(MAX_RECORDED_HOSTS).append(" 件）");
+        }
         return log.toString();
     }
 
